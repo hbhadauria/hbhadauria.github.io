@@ -22,6 +22,7 @@ const REQUIRED_ARTIFACTS = [
   'posts/welcome-to-hsb-learnings/index.html',
   'posts/from-idea-to-app-store-how-i-built-a-mobile-app-in-24-hours-without-coding/index.html',
   'posts/calchub-v3-redesign-with-ai/index.html',
+  'posts/calchub-v3-1-math-audit-and-polish/index.html',
   'feed.xml',
   'rss-style.xsl',
   'sitemap.xml',
