@@ -10,6 +10,7 @@ import '@fontsource/space-grotesk/600.css';
 import '@fontsource/space-grotesk/700.css';
 import BrandLogo from '@/components/BrandLogo.astro';
 import GoogleAnalytics from '@/components/GoogleAnalytics.astro';
+import ImageLightbox from '@/components/ImageLightbox.astro';
 import PwaReloadToast from '@/components/PwaReloadToast.astro';
 import SearchModal from '@/components/SearchModal.astro';
 import { ClientRouter } from 'astro:transitions';
@@ -523,6 +524,7 @@ const isActive = (matches: readonly string[]) =>
       document.addEventListener('astro:page-load', initPage);
     </script>
     <SearchModal />
+    <ImageLightbox />
     <PwaReloadToast />
   </body>
 </html>

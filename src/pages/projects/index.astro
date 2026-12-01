@@ -14,7 +14,7 @@ const capabilities = [
   {
     eyebrow: '02 · MOBILE & WEB',
     title: 'Product Engineering',
-    items: ['Kotlin', 'Jetpack Compose', 'Navigation 3', 'MAUI', 'TypeScript', 'Astro', 'Tailwind CSS'],
+    items: ['Kotlin', 'Jetpack Compose', 'Navigation 3', 'MAUI', 'TypeScript', 'Vite', 'PWA', 'Astro', 'Tailwind CSS'],
   },
   {
     eyebrow: '03 · AI & DELIVERY',
@@ -66,7 +66,7 @@ const capabilities = [
                 </span>
                 <span class="text-[11px] mono bg-emerald-500/20 backdrop-blur-sm text-emerald-300 border border-emerald-400/30 rounded px-2 py-0.5">
                   {p.data.status.toUpperCase()}
-                  {hasCalcHubCover ? ' · v3.1.0' : ''}
+                  {hasCalcHubCover ? ' · Android + PWA' : ''}
                 </span>
               </div>
             </a>
@@ -119,6 +119,16 @@ const capabilities = [
                     class="card rounded-md px-3.5 py-1.5 hover:border-[var(--accent)] transition-colors"
                   >
                     Google Play ↗
+                  </a>
+                )}
+                {p.data.links?.demo && (
+                  <a
+                    href={p.data.links.demo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="card rounded-md px-3.5 py-1.5 hover:border-[var(--accent)] transition-colors"
+                  >
+                    Web App ↗
                   </a>
                 )}
                 {p.data.links?.github && (

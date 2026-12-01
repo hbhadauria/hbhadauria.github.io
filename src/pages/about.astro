@@ -46,6 +46,8 @@ const toolbelt = [
       'Python',
       'Kotlin',
       'Jetpack Compose',
+      'Vite',
+      'PWA',
       'MAUI',
       'Astro',
     ],
@@ -99,7 +101,7 @@ const experience = [
   },
   {
     area: 'Mobile & Product',
-    details: 'Native Android (Kotlin, Jetpack Compose, Navigation 3) plus Xamarin and MAUI.',
+    details: 'Native Android (Kotlin, Jetpack Compose, Navigation 3), offline-first Vite + TypeScript PWAs, and MAUI.',
   },
   {
     area: 'AI Integration',
@@ -307,24 +309,27 @@ const experience = [
           class="relative min-h-[220px] flex flex-col justify-between overflow-hidden"
           style="background: linear-gradient(135deg, #052e2b 0%, #0b1320 45%, #1e1b4b 100%);"
         >
-          <img src="/images/calchub/v3-1-banner.png" alt="CalcHub v3.1.0 Expressive Aurora Android finance app showcase" class="w-full h-full object-contain" loading="lazy" />
+          <img src="/images/calchub/v3-1-banner.png" alt="CalcHub v3.1.0 Android and Web PWA finance calculators showcase" class="w-full h-full object-contain" loading="lazy" />
         </div>
         <div class="p-6 flex flex-col justify-between">
           <div>
             <div class="mono text-[11px] acc2">FEATURED PROJECT · CALCHUB</div>
             <h3 class="text-xl font-semibold text-fg mt-1">
-              Offline-first Android Finance Calculators
+              Offline-first Finance Calculators (Android &amp; Web PWA)
             </h3>
             <p class="muted text-sm mt-2 leading-relaxed">
               Started as a 24-hour prototype built with Gemini inside Antigravity
               IDE, open-sourced under MIT, revamped in{' '}
               <strong class="text-fg">v3.0.0</strong> with Expressive Aurora
-              (Material 3 Expressive) and Jetpack Navigation 3, and math-audited
-              in <strong class="text-fg">v3.1.0</strong> with 116 automated tests.
+              and Jetpack Navigation 3, math-audited in{' '}
+              <strong class="text-fg">v3.1.0</strong> (116 automated tests), and
+              expanded to iOS and desktop browsers as a zero-framework{' '}
+              <strong class="text-fg">Vite + TypeScript PWA</strong> with shared
+              parity vectors.
             </p>
             <ul class="mt-3 space-y-1.5 text-xs muted">
-              <li>✓ 42 calculators · zero network permissions (<code class="mono">INTERNET=False</code>)</li>
-              <li>✓ <code class="mono">v3.1.0</code> live on Google Play (open-sourced under MIT)</li>
+              <li>✓ Android <code class="mono">v3.1.0</code> live on Google Play · 42 calculators · <code class="mono">INTERNET=False</code></li>
+              <li>✓ Web PWA (<code class="mono">calchub-web</code>) · 45 static routes · offline Workbox cache · 0 B financial data sent</li>
             </ul>
           </div>
           <div class="flex flex-wrap gap-2 mt-5 text-xs font-medium">
@@ -335,10 +340,18 @@ const experience = [
               See case study →
             </a>
             <a
-              href="/posts/from-idea-to-app-store-how-i-built-a-mobile-app-in-24-hours-without-coding/"
+              href="/posts/calchub-web-pwa-with-ai/"
               class="card rounded-md px-3.5 py-2 hover:border-[var(--accent)] transition-colors"
             >
-              Read 24h story →
+              Read Web PWA story →
+            </a>
+            <a
+              href="https://hbhadauria.github.io/calchub-web/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="card rounded-md px-3.5 py-2 hover:border-[var(--accent)] transition-colors"
+            >
+              Web App ↗
             </a>
             <a
               href={SITE.social.calchubPlayStore}

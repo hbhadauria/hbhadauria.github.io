@@ -1,0 +1,127 @@
+---
+title: "CalcHub Web: Bringing 42 Offline Calculators to the Browser as a Zero-Framework PWA"
+description: "How CalcHub expanded from Android to a zero-framework Vite + TypeScript PWA: Google Stitch mockups, shared math parity, opt-in privacy, and static routes."
+pubDate: 2026-12-01T09:00:00+05:30
+draft: false
+categories: [Apps, AI, Architecture]
+tags: [pwa, typescript, vite, web, architecture, design-systems, agents, cicd, ai]
+series: "AI-Assisted Engineering"
+seriesOrder: 4
+readingTime: "7 min read"
+tldr: "Once CalcHub v3.1.0 locked down 42 audited financial calculators on Android, the next constraint was platform reach—getting the same offline experience onto iOS, macOS, Windows, and Linux without maintaining separate native apps or a backend. By pairing Google Stitch visual exploration with a zero-framework Vite + TypeScript PWA, shared JSON parity vectors, 45 pre-rendered static routes, and opt-in privacy-hardened analytics, CalcHub Web ships the full suite in a ~156 KB JavaScript bundle."
+---
+import { AgentStep, DecisionRecord, BeforeAfter } from '../../components/mdx';
+
+Across the first three parts of this series, CalcHub evolved from a fast mobile prototype into a tested Android app:
+
+- [Part 1](/posts/from-idea-to-app-store-how-i-built-a-mobile-app-in-24-hours-without-coding/) proved **velocity**—shipping an initial mobile app to Google Play in 24 hours.
+- [Part 2](/posts/calchub-v3-redesign-with-ai/) introduced **architecture & taste**—constraining the `v3.0.0` Android revamp with HTML mockups, ADRs, Navigation 3, and real-device checks.
+- [Part 3](/posts/calchub-v3-1-math-audit-and-polish/) established **trust & maintainability**—auditing AI-written financial formulas, scaling to 42 calculators, and eliminating duplicated screen boilerplate.
+- **Part 4 (`CalcHub Web`)** solves **cross-platform reach**—bringing those 42 offline calculators to iOS Safari and desktop browsers (macOS, Windows, Linux) as an installable Progressive Web App with zero backend servers and zero framework bloat.
+
+<BeforeAfter
+  beforeLabel="CalcHub Android · v3.1.0"
+  afterLabel="CalcHub Web · PWA"
+  before={[
+    'Kotlin 2.4.21 + Jetpack Compose + Navigation 3',
+    'Custom Compose Canvas charts',
+    '4 skins × 3 polarities × 6 gradient modes',
+    '41 suites / 116 JVM + Robolectric tests · 0 network permissions',
+  ]}
+  after={[
+    'Zero-framework TypeScript 7 + Vite 8 + Workbox PWA',
+    'Zero-dependency scrubbable SVG charts (~156 KB JS, ~52 KB CSS)',
+    'Matching 4 skins × 3 polarities × 6 gradient modes in CSS tokens',
+    '3 Vitest suites / 23 tests · 45 static routes · 0 financial bytes sent',
+  ]}
+/>
+
+## Design-first in Google Stitch before writing TypeScript
+
+In Parts 2 and 3, UI exploration happened in standalone HTML files rendered in headless Chrome. For CalcHub Web, I moved visual iteration into **Google Stitch** before touching application code—turning aesthetic exploration into an explicit design-review step before an AI coding agent scaffolded the TypeScript views.
+
+Starting from an 8-screen `v1.0` Aurora baseline, I generated three `v2.0` directions to test layout density, contrast, and interactive hierarchy on desktop (`1440px+`) and mobile (`390px`):
+
+- **Option A (`Liquid Aurora Bento`)**: frosted glass panels, drifting teal/violet aurora orbs, a floating topbar pill, and an asymmetric home hero with a live **Quick SIP Simulator**.
+- **Option B (`Cyber-Obsidian Luxury`)**: `#06070B` obsidian canvas, overhead spotlighting, and oversized tabular KPI readouts.
+- **Option C (`Kinetic Neo-Pop Playful`)**: vivid category icon orbs, electric-lime gain accents, and inline card sparklines with diagonal `↗` affordances.
+
+Rather than picking one template outright, I merged the strongest elements into a signed-off **`v2.1` Hybrid ("Liquid Obsidian Pop")** and translated its layout rules directly into CSS custom properties and TypeScript view renderers.
+
+<AgentStep goal="DESIGN TO TOKENS" phase="Google Stitch → CSS" result="v2.1 Hybrid signed off · 4 skins × 3 polarities × 6 gradient modes · prefers-reduced-motion respected">
+  Lock visual rules before implementation: tabular numerals (`font-variant-numeric: tabular-nums`) on all KPIs and slider readouts, whole-card click targets with no repetitive "Open Calculator" buttons, cursor-tracking spotlight borders, and matching Aurora, Ledger Paper, Dot Matrix, and Minimal Black skins across Light, Dark, and System modes.
+</AgentStep>
+
+<BeforeAfter beforeLabel="Aurora Dark · Liquid Obsidian Pop" afterLabel="Aurora Light · High-Contrast Daylight">
+  <figure slot="before" class="space-y-2">
+    <img src="/images/calchub-web/home-dark.png" alt="CalcHub Web PWA home screen in Aurora Dark mode with live Quick SIP Simulator, trajectory curve, category filter pills, and 4-column Bento calculator grid" class="w-full rounded-xl border bd" loading="lazy" />
+    <figcaption class="text-xs muted text-center">Aurora Dark with live Quick SIP simulator and inline card sparklines</figcaption>
+  </figure>
+  <figure slot="after" class="space-y-2">
+    <img src="/images/calchub-web/home-light.png" alt="CalcHub Web PWA home screen in Aurora Light mode showing crisp daylight cards, category accents, and unified topbar search" class="w-full rounded-xl border bd" loading="lazy" />
+    <figcaption class="text-xs muted text-center">Aurora Light sharing the same Bento structure, search bar (⌘K), and skin switcher</figcaption>
+  </figure>
+</BeforeAfter>
+
+## Architecture decisions as ADRs
+
+<DecisionRecord id="ADR-01" title="Runtime & charts" decision="Zero-framework TypeScript + Vite 8 + custom SVG charts">
+  Avoid React/Vue runtime overhead and external charting packages. Pure TypeScript (`^7.0.2`), CSS custom properties, and hand-built SVG components (glowing donut breakdowns, hover/touch-scrubbable growth curves, stacked principal/interest bars, and regime comparison bars) deliver all 42 calculators, `⌘K` global search, rolling `requestAnimationFrame` KPI counters, and Milestone CSV downloads in a `156 KB` JS bundle and `52 KB` CSS stylesheet (plus a `5.5 KB` Workbox window helper).
+</DecisionRecord>
+
+<DecisionRecord id="ADR-02" title="Math parity & static routing" decision="Shared JSON catalog & test vectors + 45 pre-rendered GitHub Pages routes">
+  Financial calculators live as pure TypeScript functions under `src/logic/` backed by `shared/calculators.json` (`42/42` ready) and `shared/test-vectors.json` (`0.01` tolerance across happy paths and edge cases such as `0%` rate, `0` tenure, and negative inputs) synchronized with CalcHub Android. At build time, `scripts/postbuild-routes.mjs` pre-renders dedicated HTML entrypoints under `/calchub-web/` for all 42 calculator slugs plus `/about`, `/privacy`, `/android`, and `404.html`—giving clean URLs and per-calculator titles on GitHub Pages without hash routing.
+</DecisionRecord>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6 not-prose">
+  <figure class="space-y-2">
+    <img src="/images/calchub-web/sip-workspace.png" alt="CalcHub Web SIP Calculator 2-column workspace with sliders, preset chips, Milestone Progression table with CSV export, distribution donut, and corpus growth curve" class="rounded-xl border bd w-full" loading="lazy" />
+    <figcaption class="text-xs muted text-center">2-column SIP workspace with scrubbable SVG curves and Milestone CSV export</figcaption>
+  </figure>
+  <figure class="space-y-2">
+    <img src="/images/calchub-web/income-tax.png" alt="CalcHub Web Income Tax Calculator comparing FY26 New Regime vs Old Regime tax liability with interactive comparison bars and breakdown donut" class="rounded-xl border bd w-full" loading="lazy" />
+    <figcaption class="text-xs muted text-center">FY26 New vs. Old Regime Income Tax workspace with side-by-side comparison bars</figcaption>
+  </figure>
+</div>
+
+<DecisionRecord id="ADR-03" title="Offline PWA & privacy" decision="100% client-side execution + opt-in privacy-hardened analytics">
+  Every calculation runs locally in the browser, and user preferences (skin, polarity, gradient wash, starred favorites, and analytics consent) stay strictly in browser `localStorage` with one-click JSON export and clear controls on `/about`. `vite-plugin-pwa` configures Workbox precaching (`registerType: 'prompt'`) with an in-app reload toast on updates and an OS-aware **Get App** sheet tailored for iOS Safari ("Add to Home Screen"), Desktop Chromium installs, and the `/android` companion showcase. Optional GA4 usage metrics (`VITE_GA_MEASUREMENT_ID`) default to off (`0 bytes` sent), honor Global Privacy Control and Do Not Track, sanitize paths by stripping query strings and hashes, disable Google Signals and ad personalization, and expire `_ga*` cookies immediately on opt-out.
+</DecisionRecord>
+
+<div class="grid grid-cols-1 md:grid-cols-[1.55fr_0.9fr] gap-4 my-6 items-start not-prose">
+  <figure class="space-y-2">
+    <img src="/images/calchub-web/about-privacy.png" alt="CalcHub Web About & Privacy page displaying 0 Bytes financial data sent telemetry strip, 100% Client-Side Engine card, and localStorage export/clear controls" class="rounded-xl border bd w-full" loading="lazy" />
+    <figcaption class="text-xs muted text-center">The `/about` architecture page documents what stays on-device and lets users export or clear local storage</figcaption>
+  </figure>
+  <figure class="space-y-2">
+    <img src="/images/calchub-web/home-mobile.png" alt="CalcHub Web mobile PWA layout at 390px width showing compact topbar, calculator search, hero badges, and Quick SIP Simulator" class="mx-auto max-h-[460px] w-auto rounded-xl border bd" loading="lazy" />
+    <figcaption class="text-xs muted text-center">Mobile PWA viewport (`390px`) built for iOS Safari and Android browsers</figcaption>
+  </figure>
+</div>
+
+## Automated verification & CI hardening
+
+Like CalcHub Android, none of the AI-generated TypeScript, CSS, or build scripts are trusted by inspection alone. Every build and pull request runs through deterministic local and CI gates:
+
+<AgentStep goal="VERIFICATION & CI" phase="Vitest · Build Verify · Security" result="3 Vitest suites / 23 tests · 52 verified build artifacts · CodeQL + SHA-pinned workflows">
+  Validate financial math parity, privacy consent rules, UI rendering, static route completeness, internal/external link hygiene, and GitHub Actions security posture before shipping.
+</AgentStep>
+
+- **Unit, parity, and UI tests (`npm test`)**: Vitest (`5.1.2`) executes `23` tests across `calculators.test.ts` (`8` parity checks against `shared/test-vectors.json`), `analytics.test.ts` (`6` opt-in/GPC/sanitization tests), and `ui.test.ts` (`9` rendering and interaction tests) in ~`240 ms`.
+- **Static artifact & hygiene gate (`npm run verify`)**: `scripts/verify-site.mjs` asserts that all `52` required `dist/` outputs exist (the core app shell, `/about`, `/privacy`, `/android`, `404.html`, `sw.js`, `manifest.webmanifest`, icons, and all `42` calculator HTML routes), validates internal targets, checks `rel="noopener"` on external `_blank` links, and scans tracked and built text files for leaked personal paths or secrets.
+- **Least-privilege CI/CD**: `pr-checks.yml`, `security.yml` (CodeQL `security-extended` for JavaScript/TypeScript, Dependency Review on PRs, and `npm audit --omit=optional --audit-level=high`), and manual `workflow_dispatch` Pages deployment (`deploy-pages.yml` locked to `refs/heads/main`) all enforce top-level `permissions: {}`, `persist-credentials: false`, and commit-SHA-pinned actions.
+
+## Takeaways
+
+Taking CalcHub from native Android to an offline web PWA reinforced the same engineering lesson across all four parts of this series: **AI agents move fastest when the boundaries around them are concrete.**
+
+1. **Design systems transfer cleanly when tokenized**: Locking the 4 skins, 3 polarities, and 6 gradient modes behind CSS tokens let Google Stitch explorations turn into production UI without fighting a heavy component library.
+2. **Shared test vectors prevent cross-platform drift**: Keeping `calculators.json` and `test-vectors.json` alongside pure TypeScript engines makes parity between Android Kotlin and Browser TypeScript verifiable in milliseconds.
+3. **Privacy is an architecture choice, not a banner**: Running all 42 engines locally, keeping preferences in `localStorage`, and defaulting optional analytics to `0 bytes` gives desktop and iOS users the same private experience as the offline Android app.
+
+## Links
+
+- [Launch CalcHub Web (PWA) →](https://hbhadauria.github.io/calchub-web/)
+- [CalcHub Web Source on GitHub](https://github.com/hbhadauria/calchub-web) (MIT)
+- [CalcHub Case Study (Android + Web)](/projects/calchub/)
+- [Download CalcHub on Google Play →](https://play.google.com/store/apps/details?id=com.hsb.calchub)

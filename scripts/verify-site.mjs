@@ -23,6 +23,7 @@ const REQUIRED_ARTIFACTS = [
   'posts/from-idea-to-app-store-how-i-built-a-mobile-app-in-24-hours-without-coding/index.html',
   'posts/calchub-v3-redesign-with-ai/index.html',
   'posts/calchub-v3-1-math-audit-and-polish/index.html',
+  'posts/calchub-web-pwa-with-ai/index.html',
   'feed.xml',
   'rss-style.xsl',
   'sitemap.xml',

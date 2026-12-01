@@ -1,29 +1,30 @@
 ---
 title: "CalcHub"
-tagline: "Android finance calculators"
-description: "Offline-first Android finance app (42 calculators): built in 24h with AI, revamped in v3.0, and math-audited with automated quality gates in v3.1."
+tagline: "Android & Web PWA finance calculators"
+description: "Offline-first Android app & zero-framework Web PWA (42 financial calculators): built with AI, audited math parity, Google Stitch UI, and strict CI gates."
 status: Live
 category: Mobile
 featured: true
 order: 1
-tags: [Kotlin, Jetpack Compose, MVVM, Navigation 3, Gemini, AI Agents]
+tags: [Kotlin, Jetpack Compose, TypeScript, Vite, PWA, Navigation 3, Gemini, AI Agents]
 metrics:
   - value: "42"
     label: "calculators"
-  - value: "24h"
-    label: "idea → store (v1)"
-  - value: "116"
-    label: "JVM + UI tests"
-  - value: "0"
-    label: "network permissions"
+  - value: "Android + PWA"
+    label: "offline-first"
+  - value: "139"
+    label: "automated tests"
+  - value: "0 B"
+    label: "financial data sent"
 links:
   playStore: https://play.google.com/store/apps/details?id=com.hsb.calchub
   github: https://github.com/hbhadauria/CalcHub
-pubDate: 2026-11-23
+  demo: https://hbhadauria.github.io/calchub-web/
+pubDate: 2026-12-01
 ---
 import { AgentStep, DecisionRecord, BeforeAfter } from '../../components/mdx';
 
-CalcHub (`com.hsb.calchub`) is an offline-first, zero-analytics Android app with **42 calculators across 6 categories** (investment, loan, retirement, tax, trading, other). It ships with no network access (`INTERNET` is not declared in the merged release manifest). CalcHub is open-sourced under the MIT license on GitHub, and **`v3.1.0` is live on Google Play**.
+CalcHub (`com.hsb.calchub`) is a cross-platform, offline-first financial calculator suite with **42 calculators across 6 categories** (investment, loan, retirement, tax, trading, other). It spans **CalcHub for Android** (`v3.1.0` live on Google Play with zero network permissions in the merged release manifest) and **CalcHub Web** (a zero-framework Vite + TypeScript offline PWA for iOS and desktop browsers)—both open-sourced under the MIT license with zero ads and zero server-side financial data collection.
 
 ## Timeline
 
@@ -34,6 +35,7 @@ CalcHub (`com.hsb.calchub`) is an offline-first, zero-analytics Android app with
 | **v2.1.0** | 2025-12-08 | Open-sourced under the MIT licence. Release keystore and Play credentials kept outside the repository. |
 | **v3.0.0** | 2026-11-15 to 2026-11-17 | Full revamp: toolchain upgrade, Expressive Aurora design, Navigation 3, custom charts, hardware-verified CI (shipped to Google Play). |
 | **v3.1.0** | 2026-11-22 | Math audit across 30 engines, 8 new calculators (42 total) + CTC Salary mode, Minimal Black theme, shared result-first scaffolds, and CI/static-analysis hardening (**live on Google Play**). |
+| **Web PWA** | 2026-12-01 | Companion offline-first PWA (`calchub-web`) built with zero-framework Vite + TypeScript, Google Stitch design exploration, custom SVG charts, shared parity test vectors, and 45 pre-rendered static routes for iOS and desktop browsers. |
 
 ## How AI-Assisted Engineering Evolved
 
@@ -42,6 +44,7 @@ CalcHub is the running case study behind the **AI-Assisted Engineering** series�
 1. **[Part 1 — Idea to App Store in 24h](/posts/from-idea-to-app-store-how-i-built-a-mobile-app-in-24-hours-without-coding/) (`v1.0.0`)**: Prompt-driven MVP velocity to validate the product and ship quickly.
 2. **[Part 2 — Redesign with Strict Quality Gates](/posts/calchub-v3-redesign-with-ai/) (`v3.0.0`)**: HTML mockups before Kotlin code, ADRs for Navigation 3 and manual DI, plus Robolectric and real-device Espresso verification.
 3. **[Part 3 — Auditing AI Math & Taming Duplication](/posts/calchub-v3-1-math-audit-and-polish/) (`v3.1.0`)**: Line-by-line domain math audit, HTML-first Minimal Black preview, and using `detekt`, PMD CPD, `actionlint`, and `zizmor` as automated feedback loops for AI agents.
+4. **[Part 4 — Bringing 42 Calculators to the Web as an Offline PWA](/posts/calchub-web-pwa-with-ai/)** (`calchub-web`): Google Stitch visual exploration, zero-framework Vite + TypeScript architecture, shared JSON parity test vectors, opt-in privacy-hardened analytics, and 45 pre-rendered static GitHub Pages routes.
 
 ## What v3.0.0 & v3.1.0 changed
 
@@ -102,17 +105,74 @@ CalcHub is the running case study behind the **AI-Assisted Engineering** series�
   <img src="/images/calchub/v3-1-themes.png" alt="CalcHub v3.1.0 multi-theme skins including Aurora, Ledger Paper, Dot Matrix, and Minimal Black" class="rounded-xl border bd w-full" loading="lazy" />
 </div>
 
+## CalcHub Web (Offline PWA)
+
+To bring the same 42 audited calculators, 4 visual skins (`Aurora`, `Ledger Paper`, `Dot Matrix`, `Minimal Black`), 3 polarities, and 6 gradient washes to iOS Safari, macOS, Windows, and Linux without maintaining separate native apps or a backend, CalcHub expanded to the browser as **CalcHub Web (`calchub-web`)**—designed in **Google Stitch** (*v2.1 Hybrid · "Liquid Obsidian Pop"*) before writing TypeScript.
+
+<BeforeAfter
+  beforeLabel="CalcHub Android · v3.1.0"
+  afterLabel="CalcHub Web · Offline PWA"
+  before={[
+    'Kotlin 2.4.21 + Jetpack Compose + Navigation 3',
+    'Custom Compose Canvas charts',
+    '4 skins × 3 polarities × 6 gradient modes',
+    '41 suites / 116 JVM + Robolectric tests · 0 network permissions',
+  ]}
+  after={[
+    'Zero-framework TypeScript 7 + Vite 8 + Workbox PWA',
+    'Zero-dependency scrubbable SVG charts (~156 KB JS, ~52 KB CSS)',
+    'Matching 4 skins × 3 polarities × 6 gradient modes in CSS tokens',
+    '3 Vitest suites / 23 tests · 52 verified static artifacts · 0 B financial data sent',
+  ]}
+/>
+
+<DecisionRecord id="ADR-05" title="Web runtime & parity" decision="Zero-framework TypeScript 7 + Vite 8 + shared JSON test vectors + 45 static routes">
+  Pure TypeScript engines under `src/logic/` are backed by `shared/calculators.json` (`42/42` ready) and `shared/test-vectors.json` (`0.01` tolerance across happy paths and edge cases). At build time, `scripts/postbuild-routes.mjs` emits 42 calculator routes plus `/about`, `/privacy`, `/android`, and `404.html` under `/calchub-web/` for clean GitHub Pages URLs without hash routing.
+</DecisionRecord>
+
+<DecisionRecord id="ADR-06" title="Web privacy & offline caching" decision="100% client-side execution + Workbox PWA + opt-in hardened analytics">
+  Calculations run locally in the browser while theme preferences, favorites, and consent stay in `localStorage` with one-click JSON export and clear controls on `/about`. Workbox (`registerType: 'prompt'`) caches assets for offline use with a reload toast and OS-aware **Get App** install sheet; optional GA4 metrics default to off (`0 bytes`), honor GPC/DNT, and disable Google Signals and ad personalization.
+</DecisionRecord>
+
+### Web PWA Visual Tour
+
+<BeforeAfter beforeLabel="Aurora Dark · Liquid Obsidian Pop" afterLabel="Aurora Light · Daylight">
+  <figure slot="before" class="space-y-2">
+    <img src="/images/calchub-web/home-dark.png" alt="CalcHub Web PWA home screen in Aurora Dark mode with live Quick SIP Simulator, trajectory curve, and 4-column Bento grid" class="w-full rounded-xl border bd" loading="lazy" />
+    <figcaption class="text-xs muted text-center">Aurora Dark with live Quick SIP simulator and inline sparklines</figcaption>
+  </figure>
+  <figure slot="after" class="space-y-2">
+    <img src="/images/calchub-web/home-light.png" alt="CalcHub Web PWA home screen in Aurora Light mode with unified search bar and adaptive skins" class="w-full rounded-xl border bd" loading="lazy" />
+    <figcaption class="text-xs muted text-center">Aurora Light sharing the same Bento catalog, ⌘K search, and skin switcher</figcaption>
+  </figure>
+</BeforeAfter>
+
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6 not-prose">
+  <img src="/images/calchub-web/sip-workspace.png" alt="CalcHub Web SIP Calculator 2-column workspace with sliders, Milestone Progression CSV export, donut chart, and growth curve" class="rounded-xl border bd w-full" loading="lazy" />
+  <img src="/images/calchub-web/income-tax.png" alt="CalcHub Web Income Tax Calculator comparing FY26 New Regime vs Old Regime tax liability" class="rounded-xl border bd w-full" loading="lazy" />
+  <img src="/images/calchub-web/about-privacy.png" alt="CalcHub Web About & Privacy page highlighting 0 Bytes financial data sent and localStorage controls" class="rounded-xl border bd w-full" loading="lazy" />
+</div>
+
+<figure class="my-6 flex flex-col items-center">
+  <img src="/images/calchub-web/home-mobile.png" alt="CalcHub Web mobile PWA viewport at 390px width tailored for iOS Safari and Android browsers" class="max-h-[460px] w-auto rounded-xl border bd" loading="lazy" />
+  <figcaption class="text-xs muted text-center mt-2">390px mobile PWA viewport built for iOS Safari Add to Home Screen and Android browsers</figcaption>
+</figure>
+
+Read the full architecture and Google Stitch walkthrough in [Part 4 — Bringing 42 Calculators to the Web as an Offline PWA](/posts/calchub-web-pwa-with-ai/).
+
 ## Quality gates
 
-<AgentStep goal="QUALITY BAR" phase="v3.0.0 → v3.1.0" result="41 unit-test suites / 116 JVM + Robolectric UI tests · 4/4 on-device Espresso + Compose tests · 0 lint errors">
-  Every AI-authored change is verified against automated gates rather than eyeballing: `detekt`, PMD CPD duplication scans, `actionlint` and `zizmor` workflow security checks, Robolectric UI tests, instrumentation tests on a real device, SonarCloud cleanup, an R8 release build, and a CI emulator workflow.
+<AgentStep goal="QUALITY BAR" phase="Android v3.1.0 + Web PWA" result="Android: 41 suites / 116 tests + 4/4 on-device · Web PWA: 3 Vitest suites / 23 tests + 52 verified artifacts">
+  Every AI-authored change across Android and Web is verified against automated gates rather than eyeballing: `detekt`, PMD CPD duplication scans, `actionlint` and `zizmor` workflow security checks, Robolectric UI tests, instrumentation tests on a real device, Vitest parity/UI suites, CodeQL `security-extended`, and SHA-pinned least-privilege GitHub Actions.
 </AgentStep>
 
-- Real-device verification on a Samsung Galaxy S9+ (Android 10).
-- Release manifest verified with no `INTERNET` permission.
-- Hardened least-privilege CI/CD and automated release workflows.
+- Real-device verification on a Samsung Galaxy S9+ (Android 10) and `0` lint errors.
+- Android release manifest verified with no `INTERNET` permission; Web PWA verified for `52` static build artifacts and `0` leaked paths/secrets.
+- Hardened least-privilege CI/CD (`permissions: {}`, `persist-credentials: false`, SHA-pinned actions) across both repositories.
 
 ## Links
 
-- [Google Play](https://play.google.com/store/apps/details?id=com.hsb.calchub)
-- [Source on GitHub](https://github.com/hbhadauria/CalcHub) (MIT)
+- [Google Play (Android)](https://play.google.com/store/apps/details?id=com.hsb.calchub)
+- [CalcHub Web (PWA)](https://hbhadauria.github.io/calchub-web/)
+- [CalcHub Android on GitHub](https://github.com/hbhadauria/CalcHub) (MIT)
+- [CalcHub Web on GitHub](https://github.com/hbhadauria/calchub-web) (MIT)

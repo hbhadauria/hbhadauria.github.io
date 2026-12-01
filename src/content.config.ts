@@ -27,6 +27,10 @@ export const TAGS = [
   'cicd',
   'agents',
   'design-systems',
+  'pwa',
+  'typescript',
+  'vite',
+  'web',
 ] as const;
 
 const blog = defineCollection({

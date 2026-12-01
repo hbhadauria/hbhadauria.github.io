@@ -1,0 +1,537 @@
+---
+// Site-wide interactive image lightbox modal with zoom, fit, 1:1, hand/pan drag, pinch, and gallery navigation.
+---
+
+<dialog
+  id="image-lightbox"
+  transition:persist="image-lightbox"
+  aria-label="Image viewer"
+  class="hsb-lightbox backdrop:bg-black/85 backdrop:backdrop-blur-md"
+>
+  <div class="h-full w-full flex flex-col select-none text-fg">
+    <!-- Top Controls Toolbar -->
+    <div class="shrink-0 px-3 sm:px-5 pt-3 pb-2 flex items-center justify-between gap-2 z-10 pointer-events-none">
+      <div class="flex items-center gap-1.5 pointer-events-auto card rounded-xl px-2 py-1.5 shadow-lg">
+        <button
+          type="button"
+          id="lb-prev"
+          class="hsb-lb-btn mono text-xs"
+          aria-label="Previous image"
+          title="Previous image (←)"
+        >
+          ←
+        </button>
+        <span id="lb-counter" class="mono text-[11px] muted px-1.5 tabular-nums">
+          1 / 1
+        </span>
+        <button
+          type="button"
+          id="lb-next"
+          class="hsb-lb-btn mono text-xs"
+          aria-label="Next image"
+          title="Next image (→)"
+        >
+          →
+        </button>
+      </div>
+
+      <div
+        class="flex items-center gap-1 sm:gap-1.5 pointer-events-auto card rounded-xl px-2 py-1.5 shadow-lg overflow-x-auto max-w-full"
+        role="toolbar"
+        aria-label="Image zoom and pan controls"
+      >
+        <button
+          type="button"
+          id="lb-zoom-out"
+          class="hsb-lb-btn mono text-sm font-semibold"
+          aria-label="Zoom out"
+          title="Zoom out (-)"
+        >
+          −
+        </button>
+        <span
+          id="lb-zoom-pct"
+          class="mono text-[11px] font-medium px-1.5 min-w-[3.25rem] text-center tabular-nums"
+        >
+          100%
+        </span>
+        <button
+          type="button"
+          id="lb-zoom-in"
+          class="hsb-lb-btn mono text-sm font-semibold"
+          aria-label="Zoom in"
+          title="Zoom in (+)"
+        >
+          +
+        </button>
+        <span class="w-px h-4 bg-[var(--border)] mx-0.5" aria-hidden="true"></span>
+        <button
+          type="button"
+          id="lb-fit"
+          class="hsb-lb-btn mono text-[11px]"
+          aria-label="Fit to screen"
+          title="Fit to screen (0)"
+        >
+          Fit
+        </button>
+        <button
+          type="button"
+          id="lb-actual"
+          class="hsb-lb-btn mono text-[11px]"
+          aria-label="Actual size 1:1"
+          title="Actual size (1:1)"
+        >
+          1:1
+        </button>
+        <button
+          type="button"
+          id="lb-hand"
+          class="hsb-lb-btn mono text-[11px] inline-flex items-center gap-1"
+          aria-pressed="true"
+          aria-label="Toggle hand pan mode"
+          title="Hand / pan move mode (H)"
+        >
+          <span aria-hidden="true">✋</span>
+          <span class="hidden sm:inline">Hand</span>
+        </button>
+      </div>
+
+      <div class="pointer-events-auto card rounded-xl px-1.5 py-1.5 shadow-lg">
+        <button
+          type="button"
+          id="lb-close"
+          class="hsb-lb-btn mono text-xs px-2.5"
+          aria-label="Close image viewer"
+          title="Close (Esc)"
+        >
+          ✕ <span class="hidden sm:inline">ESC</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Interactive Pan & Zoom Stage -->
+    <div
+      id="lb-stage"
+      class="flex-1 min-h-0 relative overflow-hidden flex items-center justify-center p-4 touch-none"
+    >
+      <img
+        id="lb-img"
+        alt="Enlarged image preview"
+        draggable="false"
+        class="max-w-[92vw] max-h-[76dvh] object-contain rounded-lg shadow-2xl will-change-transform origin-center"
+      />
+    </div>
+
+    <!-- Caption & Shortcut Footer -->
+    <div id="lb-caption-bar" class="shrink-0 px-4 pb-3 pt-1 flex justify-center pointer-events-none">
+      <div class="pointer-events-auto card rounded-xl px-3.5 py-2 max-w-3xl text-center shadow-lg">
+        <p id="lb-caption" class="text-xs sm:text-[13px] text-fg leading-snug"></p>
+        <p class="mono text-[10px] muted mt-1 hidden sm:block">
+          Click image or scroll to zoom · Drag to move when zoomed · Double-click to fit · ← / → switch · Esc to close
+        </p>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const MIN_SCALE = 0.5;
+  const MAX_SCALE = 5;
+
+  const dialog = document.getElementById('image-lightbox') as HTMLDialogElement | null;
+  const stage = document.getElementById('lb-stage') as HTMLDivElement | null;
+  const lbImg = document.getElementById('lb-img') as HTMLImageElement | null;
+  const captionEl = document.getElementById('lb-caption') as HTMLParagraphElement | null;
+  const captionBar = document.getElementById('lb-caption-bar') as HTMLDivElement | null;
+  const zoomPctEl = document.getElementById('lb-zoom-pct') as HTMLSpanElement | null;
+  const counterEl = document.getElementById('lb-counter') as HTMLSpanElement | null;
+  const prevBtn = document.getElementById('lb-prev') as HTMLButtonElement | null;
+  const nextBtn = document.getElementById('lb-next') as HTMLButtonElement | null;
+  const zoomInBtn = document.getElementById('lb-zoom-in') as HTMLButtonElement | null;
+  const zoomOutBtn = document.getElementById('lb-zoom-out') as HTMLButtonElement | null;
+  const fitBtn = document.getElementById('lb-fit') as HTMLButtonElement | null;
+  const actualBtn = document.getElementById('lb-actual') as HTMLButtonElement | null;
+  const handBtn = document.getElementById('lb-hand') as HTMLButtonElement | null;
+  const closeBtn = document.getElementById('lb-close') as HTMLButtonElement | null;
+
+  let pageImages: HTMLImageElement[] = [];
+  let activeIndex = 0;
+  let triggerImg: HTMLImageElement | null = null;
+  let scale = 1;
+  let tx = 0;
+  let ty = 0;
+  let handMode = true;
+  let isDragging = false;
+  let didDrag = false;
+  let pointerDownOnImg = false;
+  let lastSingleZoomAt = 0;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragOriginTx = 0;
+  let dragOriginTy = 0;
+  let savedHtmlOverflow = '';
+
+  const activePointers = new Map<number, { x: number; y: number }>();
+  let pinchStartDist = 0;
+  let pinchStartScale = 1;
+
+  function clampScale(next: number): number {
+    return Math.min(MAX_SCALE, Math.max(MIN_SCALE, next));
+  }
+
+  function isOverflowing(): boolean {
+    if (!lbImg || !stage) return false;
+    const w = lbImg.offsetWidth * scale;
+    const h = lbImg.offsetHeight * scale;
+    return w > stage.clientWidth + 1 || h > stage.clientHeight + 1;
+  }
+
+  function canPan(): boolean {
+    return handMode && isOverflowing();
+  }
+
+  function updateCursor() {
+    if (!stage || !lbImg) return;
+    if (canPan()) {
+      const cursor = isDragging ? 'grabbing' : 'grab';
+      stage.style.cursor = cursor;
+      lbImg.style.cursor = cursor;
+    } else {
+      stage.style.cursor = 'default';
+      lbImg.style.cursor = isOverflowing() ? 'zoom-out' : 'zoom-in';
+    }
+  }
+
+  function applyTransform(animate = false) {
+    if (!lbImg) return;
+    const overflowing = isOverflowing();
+    if (!overflowing) {
+      tx = 0;
+      ty = 0;
+    }
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    lbImg.style.transition = animate && !reduceMotion ? 'transform 0.16s ease-out' : 'none';
+    lbImg.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+
+    if (zoomPctEl) zoomPctEl.textContent = `${Math.round(scale * 100)}%`;
+    if (zoomInBtn) zoomInBtn.disabled = scale >= MAX_SCALE - 0.01;
+    if (zoomOutBtn) zoomOutBtn.disabled = scale <= MIN_SCALE + 0.01;
+    if (handBtn) {
+      handBtn.disabled = !overflowing;
+      handBtn.setAttribute('aria-pressed', String(overflowing && handMode));
+    }
+    updateCursor();
+  }
+
+  function setScaleAround(nextScaleRaw: number, pivotX?: number, pivotY?: number, animate = false) {
+    const nextScale = clampScale(nextScaleRaw);
+    if (stage && pivotX !== undefined && pivotY !== undefined) {
+      const rect = stage.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = pivotX - cx;
+      const dy = pivotY - cy;
+      const ratio = nextScale / scale;
+      tx = dx - (dx - tx) * ratio;
+      ty = dy - (dy - ty) * ratio;
+    }
+    scale = nextScale;
+    if (Math.abs(scale - 1) < 0.01 && pivotX === undefined) {
+      tx = 0;
+      ty = 0;
+    }
+    applyTransform(animate);
+  }
+
+  function fitToScreen() {
+    scale = 1;
+    tx = 0;
+    ty = 0;
+    applyTransform(true);
+  }
+
+  function actualSize() {
+    if (!lbImg) return;
+    const prevTransform = lbImg.style.transform;
+    lbImg.style.transform = 'none';
+    const baseWidth = lbImg.getBoundingClientRect().width;
+    lbImg.style.transform = prevTransform;
+
+    let target = 2;
+    if (baseWidth > 0 && lbImg.naturalWidth > 0) {
+      const ratio = lbImg.naturalWidth / baseWidth;
+      target = ratio > 1.05 ? clampScale(ratio) : 2;
+    }
+    scale = target;
+    tx = 0;
+    ty = 0;
+    applyTransform(true);
+  }
+
+  function resolveCaption(img: HTMLImageElement): string {
+    const figure = img.closest('figure');
+    const figcap = figure?.querySelector('figcaption')?.textContent?.trim();
+    return figcap || img.alt.trim();
+  }
+
+  function showImageAt(index: number) {
+    if (!lbImg || pageImages.length === 0) return;
+    activeIndex = (index + pageImages.length) % pageImages.length;
+    const sourceImg = pageImages[activeIndex];
+    if (!sourceImg) return;
+
+    lbImg.src = sourceImg.currentSrc || sourceImg.src;
+    lbImg.alt = sourceImg.alt || 'Enlarged image preview';
+
+    const cap = resolveCaption(sourceImg);
+    if (captionEl && captionBar) {
+      captionEl.textContent = cap;
+      captionBar.classList.toggle('hidden', cap.length === 0);
+    }
+
+    const multi = pageImages.length > 1;
+    if (counterEl) {
+      counterEl.textContent = `${activeIndex + 1} / ${pageImages.length}`;
+      counterEl.classList.toggle('hidden', !multi);
+    }
+    if (prevBtn) prevBtn.classList.toggle('hidden', !multi);
+    if (nextBtn) nextBtn.classList.toggle('hidden', !multi);
+
+    scale = 1;
+    tx = 0;
+    ty = 0;
+    applyTransform(false);
+  }
+
+  function openLightbox(index: number, sourceImg: HTMLImageElement) {
+    if (!dialog) return;
+    triggerImg = sourceImg;
+    showImageAt(index);
+    if (!dialog.open) {
+      savedHtmlOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = 'hidden';
+      dialog.showModal();
+    }
+    closeBtn?.focus();
+  }
+
+  function closeLightbox() {
+    if (dialog?.open) {
+      dialog.close();
+    }
+  }
+
+  function pointerDistance(a: { x: number; y: number }, b: { x: number; y: number }): number {
+    return Math.hypot(b.x - a.x, b.y - a.y);
+  }
+
+  if (dialog && !dialog.dataset.hsbBound) {
+    dialog.dataset.hsbBound = '1';
+
+    dialog.addEventListener('close', () => {
+      document.documentElement.style.overflow = savedHtmlOverflow;
+      activePointers.clear();
+      isDragging = false;
+      triggerImg?.focus();
+      triggerImg = null;
+    });
+
+    lbImg?.addEventListener('load', () => {
+      if (dialog.open) applyTransform(false);
+    });
+
+    window.addEventListener('resize', () => {
+      if (dialog.open) applyTransform(false);
+    });
+
+    closeBtn?.addEventListener('click', closeLightbox);
+    prevBtn?.addEventListener('click', () => showImageAt(activeIndex - 1));
+    nextBtn?.addEventListener('click', () => showImageAt(activeIndex + 1));
+    zoomInBtn?.addEventListener('click', () => setScaleAround(scale + 0.35, undefined, undefined, true));
+    zoomOutBtn?.addEventListener('click', () => setScaleAround(scale - 0.35, undefined, undefined, true));
+    fitBtn?.addEventListener('click', fitToScreen);
+    actualBtn?.addEventListener('click', actualSize);
+    handBtn?.addEventListener('click', () => {
+      if (!isOverflowing()) return;
+      handMode = !handMode;
+      applyTransform(false);
+    });
+
+    stage?.addEventListener(
+      'wheel',
+      (e) => {
+        if (!dialog.open) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.14 : 1 / 1.14;
+        setScaleAround(scale * factor, e.clientX, e.clientY, false);
+      },
+      { passive: false },
+    );
+
+    lbImg?.addEventListener('dblclick', (e) => {
+      if (!dialog.open) return;
+      e.stopPropagation();
+      if (isOverflowing() && performance.now() - lastSingleZoomAt > 350) {
+        fitToScreen();
+      }
+    });
+
+    stage?.addEventListener('pointerdown', (e) => {
+      if (!dialog.open || e.button > 0) return;
+      pointerDownOnImg = e.target === lbImg;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2) {
+        stage.setPointerCapture(e.pointerId);
+        const pts = Array.from(activePointers.values());
+        pinchStartDist = pointerDistance(pts[0], pts[1]);
+        pinchStartScale = scale;
+        isDragging = false;
+        didDrag = true;
+        return;
+      }
+
+      if (activePointers.size === 1 && canPan()) {
+        stage.setPointerCapture(e.pointerId);
+        isDragging = true;
+        didDrag = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragOriginTx = tx;
+        dragOriginTy = ty;
+        updateCursor();
+      }
+    });
+
+    stage?.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = pointerDistance(pts[0], pts[1]);
+        if (pinchStartDist > 0) {
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          setScaleAround(pinchStartScale * (dist / pinchStartDist), midX, midY, false);
+        }
+        return;
+      }
+
+      if (!isDragging || !canPan()) return;
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      if (Math.hypot(dx, dy) > 4) {
+        didDrag = true;
+      }
+      tx = dragOriginTx + dx;
+      ty = dragOriginTy + dy;
+      applyTransform(false);
+    });
+
+    const endPointer = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      if (stage?.hasPointerCapture(e.pointerId)) {
+        stage.releasePointerCapture(e.pointerId);
+      }
+      if (activePointers.size < 2) {
+        pinchStartDist = 0;
+      }
+      if (activePointers.size === 0) {
+        isDragging = false;
+        updateCursor();
+      }
+    };
+
+    stage?.addEventListener('pointerup', endPointer);
+    stage?.addEventListener('pointercancel', endPointer);
+
+    stage?.addEventListener('click', (e) => {
+      const clickedImg = e.target === lbImg || pointerDownOnImg;
+      pointerDownOnImg = false;
+      if (didDrag) {
+        didDrag = false;
+        return;
+      }
+      if (clickedImg) {
+        if (!isOverflowing()) {
+          lastSingleZoomAt = performance.now();
+          setScaleAround(2, e.clientX, e.clientY, true);
+        } else if (!handMode) {
+          fitToScreen();
+        }
+        return;
+      }
+      if (e.target === stage) {
+        closeLightbox();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!dialog.open) return;
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        setScaleAround(scale + 0.35, undefined, undefined, true);
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        setScaleAround(scale - 0.35, undefined, undefined, true);
+      } else if (e.key === '0') {
+        e.preventDefault();
+        fitToScreen();
+      } else if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        if (isOverflowing()) {
+          handMode = !handMode;
+          applyTransform(false);
+        }
+      } else if (e.key === 'ArrowLeft' && pageImages.length > 1) {
+        e.preventDefault();
+        showImageAt(activeIndex - 1);
+      } else if (e.key === 'ArrowRight' && pageImages.length > 1) {
+        e.preventDefault();
+        showImageAt(activeIndex + 1);
+      }
+    });
+  }
+
+  function bindPageImages() {
+    const candidates = Array.from(document.querySelectorAll('main img')).filter(
+      (img): img is HTMLImageElement => {
+        if (!(img instanceof HTMLImageElement)) return false;
+        if (img.closest('#image-lightbox, a, button, header, footer, nav, [data-no-lightbox]')) {
+          return false;
+        }
+        return true;
+      },
+    );
+
+    pageImages = candidates;
+    candidates.forEach((img, idx) => {
+      img.classList.add('hsb-zoomable');
+      img.setAttribute('tabindex', '0');
+      img.setAttribute('role', 'button');
+      if (!img.getAttribute('aria-label')) {
+        img.setAttribute('aria-label', img.alt ? `Enlarge image: ${img.alt}` : 'Enlarge image');
+      }
+
+      if (img.dataset.hsbLightboxBound) return;
+      img.dataset.hsbLightboxBound = '1';
+
+      img.addEventListener('click', () => {
+        const currentIdx = pageImages.indexOf(img);
+        openLightbox(currentIdx >= 0 ? currentIdx : idx, img);
+      });
+      img.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const currentIdx = pageImages.indexOf(img);
+          openLightbox(currentIdx >= 0 ? currentIdx : idx, img);
+        }
+      });
+    });
+  }
+
+  document.addEventListener('astro:before-swap', closeLightbox);
+  document.addEventListener('astro:page-load', bindPageImages);
+</script>
