@@ -19,7 +19,7 @@ const featuredCover =
   featuredProject?.id === 'calchub'
     ? {
         src: '/images/calchub/v3-1-banner.png',
-        badge: 'v3.1.0',
+        badge: 'v3.1.0 · Web PWA',
       }
     : undefined;
 
@@ -90,7 +90,7 @@ const blueprintGlows = [
 <span class="term-line" style="--d: 0.29s">  <span style="color:#a5d6ff">"role"</span>:    <span style="color:#a5d6ff">"Tech Solution Architect"</span>,</span>
 <span class="term-line" style="--d: 0.34s">  <span style="color:#a5d6ff">"focus"</span>:   [<span style="color:#a5d6ff">"Architecture"</span>, <span style="color:#a5d6ff">"Cloud"</span>, <span style="color:#a5d6ff">"Distributed Systems"</span>],</span>
 <span class="term-line" style="--d: 0.39s">  <span style="color:#a5d6ff">"ai"</span>:      [<span style="color:#a5d6ff">"Gemini"</span>, <span style="color:#a5d6ff">"Claude"</span>, <span style="color:#a5d6ff">"Copilot"</span>],</span>
-<span class="term-line" style="--d: 0.44s">  <span style="color:#a5d6ff">"shipped"</span>: <span style="color:#d2a8ff">"CalcHub v3.1 · Play Store"</span></span>
+<span class="term-line" style="--d: 0.44s">  <span style="color:#a5d6ff">"shipped"</span>: <span style="color:#d2a8ff">"CalcHub v3.1 · Android &amp; Web PWA"</span></span>
 <span class="term-line" style="--d: 0.49s">{`}`} <span class="term-cursor" aria-hidden="true"></span></span></pre>
       </div>
     </div>
@@ -110,7 +110,7 @@ const blueprintGlows = [
         <div class="card rounded-2xl overflow-hidden mt-4 grid grid-cols-1 md:grid-cols-[1.05fr_1.15fr]">
           {featuredCover ? (
             <div class="aspect-[1024/500] md:aspect-auto md:min-h-[260px] relative overflow-hidden flex flex-col justify-between" style="background: linear-gradient(135deg, #052e2b 0%, #0b1320 45%, #1e1b4b 100%);">
-              <img src={featuredCover.src} alt="CalcHub v3.1.0 Expressive Aurora financial calculators showcase" class="absolute inset-0 w-full h-full object-contain" loading="eager" />
+              <img src={featuredCover.src} alt="CalcHub v3.1.0 Android and Web PWA financial calculators showcase" class="absolute inset-0 w-full h-full object-contain" loading="eager" />
               <div
                 aria-hidden="true"
                 class="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#0b0d12]/55 to-transparent pointer-events-none"
@@ -203,6 +203,16 @@ const blueprintGlows = [
                   class="card rounded-md px-3.5 py-1.5 hover:border-[var(--accent)] transition-colors"
                 >
                   Google Play ↗
+                </a>
+              )}
+              {featuredProject.data.links?.demo && (
+                <a
+                  href={featuredProject.data.links.demo}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="card rounded-md px-3.5 py-1.5 hover:border-[var(--accent)] transition-colors"
+                >
+                  Web App ↗
                 </a>
               )}
               {featuredProject.data.links?.github && (
