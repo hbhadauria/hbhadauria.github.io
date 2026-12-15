@@ -1,0 +1,101 @@
+---
+title: "CalcHub Learn Lab: Turning Offline Calculators into an Interactive Financial Curriculum"
+description: "How CalcHub added an offline Learn Lab and mobile PWA polish: declarative JSON curriculum, executable content tests, Canvas PNG export, and iOS fixes."
+pubDate: 2026-12-06T09:00:00+05:30
+draft: false
+categories: [Apps, AI, Architecture]
+tags: [pwa, typescript, vite, web, architecture, design-systems, agents, ai]
+series: "AI-Assisted Engineering"
+seriesOrder: 5
+readingTime: "4 min read"
+tldr: "CalcHub Web v1.1.0 evolves 42 standalone calculators into an offline interactive Learn Lab backed by shared/learn.json—pairing AI-authored financial lessons with executable Vitest engine checks, zero-dependency Canvas Money IQ PNG export, iOS safe-area shields, and Playwright monochrome assertions."
+---
+import { AgentStep, DecisionRecord, BeforeAfter } from '../../components/mdx';
+
+Across this series, our AI workflow has shifted from speed ([Part 1](/posts/from-idea-to-app-store-how-i-built-a-mobile-app-in-24-hours-without-coding/)), to architecture ([Part 2](/posts/calchub-v3-redesign-with-ai/)), to math audits ([Part 3](/posts/calchub-v3-1-math-audit-and-polish/)), to cross-platform reach ([Part 4](/posts/calchub-web-pwa-with-ai/)). **Part 5** tackles the next trap when working with AI agents: **authoring educational content without drifting away from real calculator math or breaking mobile polish**.
+
+<BeforeAfter
+  beforeLabel="CalcHub Web · v1.0.0"
+  afterLabel="CalcHub Web · v1.1.0+"
+  before={[
+    '42 standalone calculators across 6 categories',
+    '45 pre-rendered routes · 52 verified artifacts',
+    '3 Vitest suites / 23 tests (~156 KB JS, ~52 KB CSS)',
+    'Desktop-first topbar & All-catalog default',
+  ]}
+  after={[
+    '42 calculators + /learn Lab (5 playbooks, 10 guesses, 12 myths, 12 missions, 42 insights)',
+    '46 pre-rendered routes · 53 verified artifacts',
+    '4 Vitest suites / 34 tests (~244 KB JS, ~78 KB CSS, incl. 55 KB learn.json)',
+    'Mobile bottom nav, Popular (14) default, iOS safe-area shield & verified Minimal Black',
+  ]}
+/>
+
+<BeforeAfter beforeLabel="Aurora Dark · Learn Lab" afterLabel="Minimal Black · Verified Monochrome">
+  <figure slot="before" class="space-y-2">
+    <img src="/images/calchub-web/learn-lab-dark.png" alt="CalcHub Web Learn Lab in Aurora Dark showing XP rank, 6 category mastery rings, medals, and Life-Stage Playbooks" class="w-full rounded-xl border bd" loading="lazy" />
+    <figcaption class="text-xs muted text-center">Aurora Dark Learn Lab with 6 Mastery Rings, medals, and Life-Stage Playbooks</figcaption>
+  </figure>
+  <figure slot="after" class="space-y-2">
+    <img src="/images/calchub-web/learn-minimal-black.png" alt="CalcHub Web Learn Lab rendered in pure neutral monochrome Minimal Black theme with zero chromatic color leaks" class="w-full rounded-xl border bd" loading="lazy" />
+    <figcaption class="text-xs muted text-center">Minimal Black verified in Playwright for zero chromatic leaks across UI and charts</figcaption>
+  </figure>
+</BeforeAfter>
+
+## Schema-first curriculum & executable content tests
+
+Hardcoding quizzes and tips inside DOM templates doesn't scale—and letting an AI write financial trivia unverified risks teaching wrong numbers. Instead, the entire curriculum lives in `shared/learn.json` (`schemaVersion: 1`), tested against real math engines on every build.
+
+<DecisionRecord id="ADR-01" title="Declarative curriculum" decision="Platform-agnostic shared/learn.json + pure TypeScript learnEngine + localStorage persistence">
+  5 Life-Stage Playbooks, 10 Guess First challenges, 12 Myth vs. Math cards, 12 live Sandbox Missions, and 42 inline `"Aha! Try This"` insights sit cleanly in `shared/learn.json` alongside `shared/calculators.json`. `src/logic/learnEngine.ts` computes XP, ranks, medals, and mastery rings as pure functions while `src/storage/localStore.ts` keeps progress strictly on-device—creating a contract CalcHub Android can reuse directly.
+</DecisionRecord>
+
+<AgentStep goal="CONTENT AS CODE" phase="tests/learn.test.ts" result="42/42 insights · 10/10 exact math guesses · 12/12 solvable missions · 0 guarantee claims">
+  Treat AI-authored lessons as executable code verified against live calculator engines:
+</AgentStep>
+
+- **Spec parity**: All insights, guesses, myths, and missions validate every `calcSlug`, field key, `min`/`max` range, `select` option, and toggle flag (`0 | 1`) against `CALCULATOR_SPECS`.
+- **Live math checks**: Every Guess First `actualValue` must match `Math.round(extractMetricValue(...))` from the real engine, and every Sandbox Mission must start **unsolved** under `startInputs` and pass under `hint.applyInputs`.
+- **Compliance guard**: Automated regex assertions (`not.toMatch(/guarant/i)`) block language implying guaranteed returns across `shared/learn.json`, `learnEngine.ts`, and `learnPage.ts`.
+
+<div class="grid grid-cols-1 md:grid-cols-[1.55fr_0.9fr] gap-4 my-6 items-start not-prose">
+  <figure class="space-y-2">
+    <img src="/images/calchub-web/learn-sip-mission.png" alt="CalcHub Web SIP Calculator running a live Sandbox Mission HUD with highlighted target sliders, progress bar, and inline Aha! Try This insight card" class="rounded-xl border bd w-full" loading="lazy" />
+    <figcaption class="text-xs muted text-center">Live Sandbox Mission HUD inside the SIP workspace paired with a one-tap inline `"Aha! Try This"` insight</figcaption>
+  </figure>
+  <figure class="space-y-2">
+    <img src="/images/calchub-web/mobile-learn-nav.png" alt="CalcHub Web Learn Lab at 390px mobile viewport showing compact topbar, icon-only theme switcher, mastery rings, and floating glass bottom navigation" class="mx-auto max-h-[460px] w-auto rounded-xl border bd" loading="lazy" />
+    <figcaption class="text-xs muted text-center">Mobile PWA (`390px`) with compact topbar and floating glass bottom navigation</figcaption>
+  </figure>
+</div>
+
+## Zero-dependency Canvas export & mobile PWA QA
+
+<DecisionRecord id="ADR-02" title="Offline Money IQ Card" decision="Draw a 1080×600 PNG directly on HTML5 Canvas instead of DOM-to-image libraries">
+  `src/ui/moneyIqCard.ts` renders rank, XP, and 6-category mastery rings onto a `1080×600` `CanvasRenderingContext2D` in Obsidian Aurora styling—zero external image packages and `0 bytes` transmitted.
+</DecisionRecord>
+
+<AgentStep goal="MOBILE & MONOCHROME QA" phase="iOS Safe Area · Minimal Black" result="0 chromatic leaks (max-min <= 8) · 59px iOS inset verified · 0 console errors">
+  Replaced visual guesswork on mobile PWAs and skins with deterministic Playwright checks:
+</AgentStep>
+
+- **Mobile ergonomics (`v1.0.1` + `v1.1.0`)**: Added a floating glass bottom bar, icon-only theme toggle, `Popular (14)` default filter (with search spanning all 42 tools), unified container widths, and result-first mobile calculator ordering.
+- **iOS safe-area shield & monochrome checks**: Added `viewport-fit=cover` plus a fixed `body::before` top shield (`env(safe-area-inset-top, 0px)`) verified under a simulated `59px` inset, and moved SVG sparkline/chart colors (`src/ui/charts.ts`) onto CSS variables so `minimal_black` passes Playwright RGB channel-spread assertions (`max - min <= 8`).
+
+## Takeaways
+
+1. **Declarative JSON scales across platforms**: Putting curriculum data in `shared/learn.json` kept UI code lean and unlocked Android parity.
+2. **Test AI prose against live engines**: Checking field bounds, quiz answers, solvable missions, and compliance copy in `vitest` catches content drift automatically.
+3. **Verify visual craft with numbers**: Asserting `env(safe-area-inset-top)` clearances and RGB channel spreads in Playwright prevents regressions across skins and devices.
+
+## What's Next
+
+[Part 6 — CalcHub Android v3.2.0](/posts/calchub-v3-2-android-learn-lab-and-hardening/) follows the exact same `learn.json` contract onto native Android (`v3.2.0`), detailing the Jetpack Compose Learn Lab port, `expm1`/`ln1p` numerical-stability hardening, WCAG 2.1 AA accessibility pass, and release pipeline parity.
+
+## Links
+
+- [Launch CalcHub Web (PWA) →](https://hbhadauria.github.io/calchub-web/)
+- [Explore CalcHub Learn Lab →](https://hbhadauria.github.io/calchub-web/learn/)
+- [CalcHub Web Source on GitHub](https://github.com/hbhadauria/calchub-web) (MIT)
+- [CalcHub Case Study (Android + Web)](/projects/calchub/)
+- [Download CalcHub on Google Play →](https://play.google.com/store/apps/details?id=com.hsb.calchub)
