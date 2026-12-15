@@ -24,6 +24,8 @@ const REQUIRED_ARTIFACTS = [
   'posts/calchub-v3-redesign-with-ai/index.html',
   'posts/calchub-v3-1-math-audit-and-polish/index.html',
   'posts/calchub-web-pwa-with-ai/index.html',
+  'posts/calchub-learn-lab-and-mobile-polish/index.html',
+  'posts/calchub-v3-2-android-learn-lab-and-hardening/index.html',
   'feed.xml',
   'rss-style.xsl',
   'sitemap.xml',

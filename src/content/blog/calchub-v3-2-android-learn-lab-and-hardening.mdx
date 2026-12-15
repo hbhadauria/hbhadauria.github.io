@@ -1,0 +1,95 @@
+---
+title: "CalcHub Android v3.2.0: Cross-Platform Learn Lab, Numerical Stability, and WCAG Polish"
+description: "How CalcHub Android v3.2.0 brought byte-identical Learn Lab parity to Compose with expm1/ln1p math hardening, WCAG 2.1 AA accessibility, and 95.7% coverage."
+pubDate: 2026-12-08T09:00:00+05:30
+draft: false
+categories: [Apps, AI, Architecture]
+tags: [android, kotlin, compose, architecture, design-systems, agents, cicd, ai]
+series: "AI-Assisted Engineering"
+seriesOrder: 6
+readingTime: "4 min read"
+tldr: "CalcHub Android v3.2.0 reuses the byte-identical learn.json curriculum from CalcHub Web inside a native Jetpack Compose 4th tab—while hardening financial math with expm1/ln1p helpers, tightening input precision with a custom CalcHubSlider, completing a WCAG 2.1 AA pass, and reaching 150 JVM tests (95.7% line coverage), 5/5 real-device checks, and 0 SonarCloud issues with zero network permissions."
+---
+import { AgentStep, DecisionRecord, BeforeAfter } from '../../components/mdx';
+
+Across Parts 1–5, our AI-assisted workflow matured from [24-hour MVP speed](/posts/from-idea-to-app-store-how-i-built-a-mobile-app-in-24-hours-without-coding/), to [strict Compose architecture](/posts/calchub-v3-redesign-with-ai/), [math audits & static analysis](/posts/calchub-v3-1-math-audit-and-polish/), [cross-platform PWA reach](/posts/calchub-web-pwa-with-ai/), and an [executable Web Learn Lab](/posts/calchub-learn-lab-and-mobile-polish/). **Part 6 (`v3.2.0`)** shows what happens when shared contracts pay off: **AI agents ported the entire Learn Lab natively to Kotlin & Jetpack Compose while strict math, accessibility, and CI gates kept quality higher than ever**.
+
+<figure class="my-6">
+  <img src="/images/calchub/v3-2-banner.png" alt="CalcHub v3.2.0 feature banner showcasing 42 offline financial calculators and the Interactive Learn Lab" class="rounded-xl border bd w-full" loading="lazy" />
+</figure>
+
+<BeforeAfter
+  beforeLabel="CalcHub Android · v3.1.0"
+  afterLabel="CalcHub Android · v3.2.0"
+  before={[
+    '42 calculators across 3 nav tabs (Home, Saved, Tools)',
+    '116 JVM/Robolectric tests · 4/4 on-device instrumentation checks',
+    'Standard Material sliders · unconstrained decimal text inputs',
+    'Single release workflow · manual version code tracking',
+  ]}
+  after={[
+    '4th Learn tab (byte-identical learn.json) + 42 inline Aha! insights + 12 Mission HUDs',
+    '150 JVM/Robolectric tests (95.7% line coverage) · 5/5 on-device · 0 SonarCloud issues',
+    'Custom CalcHubSlider · integer/decimal CalculatorInputFormatter · WCAG 2.1 AA',
+    'Scoped Auto Backup · SHA-pinned CI/CD with prepare-release & reusable bump-version',
+  ]}
+/>
+
+## One JSON contract, native Compose execution
+
+Instead of maintaining a second curriculum or wrapping a WebView, we bundled the **byte-identical** `learn.json` (`schemaVersion: 1`) into `app/src/main/assets/learn.json` and mirrored the TypeScript logic in pure Kotlin.
+
+<DecisionRecord id="ADR-01" title="Cross-platform curriculum parity" decision="Bundle byte-identical assets/learn.json + pure-Kotlin LearnEngine + scoped SharedPreferences backup">
+  `LearnEngine.kt` runs with zero Android imports, `LearnProgressRepository.kt` stores progress offline in `calc_learn_progress` (included in scoped `backup_rules.xml` and `data_extraction_rules.xml`), and `LearnCatalogIntegrityTest` validates all 10 guesses and 12 missions directly against `CalculatorLogic`. Native Compose adds swipeable `HorizontalPager` decks, `LearnPresetEffect` + `InlineAhaInsightCard` across all 42 screens, live `ActiveMissionHudBanner` goal HUDs on 12 Mission screens, and offline `1080×600` PNG sharing via `MoneyIqCardRenderer.kt` (`Canvas` + non-exported `FileProvider`) that adapts to pure monochrome in `MINIMAL_BLACK`.
+</DecisionRecord>
+
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6 not-prose">
+  <img src="/images/calchub/v3-2-learn-playbooks.png" alt="CalcHub v3.2.0 Android Learn tab showing XP rank, 6 category mastery rings, medals, Money IQ Card button, and Life-Stage Playbooks" class="rounded-xl border bd w-full" loading="lazy" />
+  <img src="/images/calchub/v3-2-learn-guess.png" alt="CalcHub v3.2.0 Android swipeable Guess First challenge deck with custom CalcHubSlider and snap preset pills" class="rounded-xl border bd w-full" loading="lazy" />
+  <img src="/images/calchub/v3-2-learn-missions.png" alt="CalcHub v3.2.0 Android Sandbox Missions tab listing 12 live calculator goals with XP rewards and category filters" class="rounded-xl border bd w-full" loading="lazy" />
+</div>
+
+<BeforeAfter beforeLabel="v3.1.0 · 3-Tab Home" afterLabel="v3.2.0 · Popular Default + Learn Tab">
+  <figure slot="before" class="space-y-2">
+    <img src="/images/calchub/v3-1-home-light.png" alt="CalcHub v3.1.0 Expressive Aurora light home screen with 3-tab navigation" class="mx-auto max-h-[460px] w-auto rounded-xl border bd" loading="lazy" />
+    <figcaption class="text-xs muted text-center">v3.1.0 Home with 3-tab bottom bar</figcaption>
+  </figure>
+  <figure slot="after" class="space-y-2">
+    <img src="/images/calchub/v3-2-home-light.png" alt="CalcHub v3.2.0 Expressive Aurora light home screen with Daily Learn Spotlight, Popular default filter, and 4-tab navigation including Learn" class="mx-auto max-h-[460px] w-auto rounded-xl border bd" loading="lazy" />
+    <figcaption class="text-xs muted text-center">v3.2.0 adds Daily Learn Spotlight, Popular (14) default, and 4-tab navigation</figcaption>
+  </figure>
+</BeforeAfter>
+
+## Hardening math (`expm1`/`ln1p`) & WCAG 2.1 AA ergonomics
+
+<DecisionRecord id="ADR-02" title="Numerical stability" decision="Centralize expm1/ln1p annuity & EMI helpers with 100-year bounds in FinancialMathHelpers">
+  `FinancialMathHelpers.kt` replaces naive `(1 + r)^n - 1` math with `expm1(periods * ln1p(ratePerPeriod))` and `-expm1(-months * ln1p(monthlyRate))` to prevent catastrophic cancellation near `0%` rates and `NaN` overflows on extremes, caps simulation loops at `MAX_SIMULATION_YEARS = 100`, aligns SSY maturity to 21 years, and locks 7 cross-platform parity suites in `CalculatorLogicTest.kt` against CalcHub Web's `test-vectors.json`.
+</DecisionRecord>
+
+<DecisionRecord id="ADR-03" title="Input precision & accessibility" decision="Field-typed CalculatorInputFormatter, custom CalcHubSlider, and WCAG 2.1 AA pass">
+  `CalculatorInputFormatter` enforces clean integer entry (`KeyboardType.Number`) on whole-rupee, tenure, and count fields while keeping decimals strictly on `%` rates and `Price per Share`, paired with a `6dp` gradient `CalcHubSlider`. A full accessibility pass added `>= 48dp` targets, TalkBack `heading()`/`liveRegion`/`stateDescription` and chart labels, soft-keyboard dismissal on card launch, predictive back (`enableOnBackInvokedCallback="true"`), centralized string resources, and `MINIMAL_BLACK` monochrome contrast fixes.
+</DecisionRecord>
+
+## Deterministic quality gates & release parity
+
+<AgentStep goal="RELEASE QUALITY BAR" phase="Tests · Coverage · Static Analysis · CI" result="150 unit tests (95.7% line) · 5/5 on-device · 0 lint errors · 0 SonarCloud issues · 0 network permissions">
+  Every AI-authored change clears automated verification across local builds, hardware checks, and CI workflows:
+</AgentStep>
+
+- **Coverage & hardware QA**: `150` JVM/Robolectric tests passing with JaCoCo at **`95.70%` line** (`91.75%` instruction, `68.18%` branch), plus **`5/5`** Compose + Espresso tests verified on a Samsung Galaxy S9+ (Android 10).
+- **Static analysis & privacy**: `0` `detekt` smells across `118` Kotlin files, `0` open SonarCloud issues (`0.3%` duplication), `0` lint errors, and **`0` `INTERNET` or `ACCESS_NETWORK_STATE` permissions** in merged manifests.
+- **Modular release CI/CD**: Standardized `prepare-release.yml`, reusable `bump-version.yml` (with manual `bump_version_code` retry override), `workflow_call`-only `deploy-playstore.yml`, `CodeQL` (`java-kotlin` + `actions`), SHA-pinned actions, and aligned Gradle Guava resolution.
+
+## Takeaways
+
+1. **Shared contracts multiply AI speed**: Designing `learn.json` cleanly once let Android adopt all 42 calculator insights and 12 missions with zero curriculum drift.
+2. **Numerical analysis beats happy-path checks**: `expm1`/`ln1p` and `100`-year loop caps close `0%` and overflow edge cases across both platforms.
+3. **Strict gates keep fast iterations shippable**: Pairing `>= 48dp` accessibility checks with `detekt`, SonarCloud, and `95.7%` line coverage turns rapid agent loops into production releases.
+
+## Links
+
+- [Download CalcHub on Google Play →](https://play.google.com/store/apps/details?id=com.hsb.calchub)
+- [Launch CalcHub Web (PWA) →](https://hbhadauria.github.io/calchub-web/)
+- [Explore CalcHub Learn Lab (Web) →](https://hbhadauria.github.io/calchub-web/learn/)
+- [CalcHub Android Source on GitHub](https://github.com/hbhadauria/CalcHub) (MIT)
+- [CalcHub Case Study (Android + Web)](/projects/calchub/)

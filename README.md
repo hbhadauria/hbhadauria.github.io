@@ -2,6 +2,12 @@
 
 Personal engineering blog and portfolio of **Harshit Bhadauria** — *Designing Scalable Systems · Shipping Faster with AI*, live at [hbhadauria.github.io](https://hbhadauria.github.io).
 
+## Highlights
+
+- **Writing & Series:** Field notes on system architecture, cloud-native patterns, and the [AI-Assisted Engineering](https://hbhadauria.github.io/series/) series
+- **Featured Project:** [CalcHub Case Study](https://hbhadauria.github.io/projects/calchub/) ([Android](https://github.com/hbhadauria/CalcHub) · [Web PWA](https://hbhadauria.github.io/calchub-web/))
+- **Feeds:** [Live Site](https://hbhadauria.github.io) · [RSS](https://hbhadauria.github.io/feed.xml)
+
 ## Stack
 
 - **Framework:** Astro 7, TypeScript, MDX
